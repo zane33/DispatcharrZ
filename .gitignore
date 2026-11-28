@@ -22,8 +22,5 @@ package-lock.json
 models
 .idea
 .vite/
+/MagicMock/
 uv.lock
-# ruflo / claude-flow local state
-.claude-flow/
-.swarm/
-ruvector.db

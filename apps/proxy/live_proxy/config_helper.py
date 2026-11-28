@@ -18,8 +18,13 @@ class ConfigHelper:
     # Commonly used configuration values
     @staticmethod
     def connection_timeout():
-        """Get connection timeout in seconds"""
-        return ConfigHelper.get('CONNECTION_TIMEOUT', 10)
+        """Seconds without data from an active stream before marking it unhealthy."""
+        return Config.get_connection_timeout()
+
+    @staticmethod
+    def stream_startup_timeout():
+        """Seconds without data after a stream connects before trying the next one."""
+        return Config.get_stream_startup_timeout()
 
     @staticmethod
     def client_wait_timeout():
@@ -73,7 +78,12 @@ class ConfigHelper:
     @staticmethod
     def max_retries():
         """Get maximum retry attempts"""
-        return ConfigHelper.get('MAX_RETRIES', 3)
+        return Config.get_max_retries()
+
+    @staticmethod
+    def stream_retry_timeout():
+        """Get stream connection retry timeout in seconds when profiles are at max connections."""
+        return Config.get_stream_retry_timeout()
 
     @staticmethod
     def retry_window_seconds():

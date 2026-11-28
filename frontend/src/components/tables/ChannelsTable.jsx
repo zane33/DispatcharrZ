@@ -61,7 +61,6 @@ import {
   NumberInput,
   Pagination,
   Paper,
-  Modal,
   Popover,
   PopoverDropdown,
   PopoverTarget,
@@ -80,7 +79,6 @@ import ChannelTableStreams from './ChannelTableStreams';
 import CatchupIndicator from '../CatchupIndicator';
 import LazyLogo from '../LazyLogo';
 import useBrowserStorage from '../../hooks/useBrowserStorage';
-import useIsMobile from '../../hooks/useIsMobile';
 import useEPGsStore from '../../store/epgs';
 import { useChannelLogoSelection } from '../../hooks/useSmartLogos';
 import { CustomTable, useTable } from './CustomTable';
@@ -97,7 +95,7 @@ import {
 import useWarningsStore from '../../store/warnings';
 import ConfirmationDialog from '../ConfirmationDialog';
 import useAuthStore from '../../store/auth';
-import { USER_LEVELS } from '../../constants';
+import { OUTPUT_FORMAT_OPTIONS, USER_LEVELS } from '../../constants';
 import {
   buildEPGUrl,
   buildFetchParams,
@@ -114,42 +112,6 @@ import {
   updateProfileChannel,
   updateProfileChannels,
 } from '../../utils/tables/ChannelsTableUtils.js';
-
-
-// Desktop: Popover. Mobile: full-screen Modal, because a Popover anchored near the
-// bottom of a phone screen pushes its (non-portaled) Select dropdowns off-screen.
-const LinkPanel = ({ isMobile, children }) => {
-  const [opened, setOpened] = useState(false);
-  const kids = React.Children.toArray(children);
-  const target = kids.find((c) => c.type === PopoverTarget);
-  const dropdown = kids.find((c) => c.type === PopoverDropdown);
-  if (!isMobile) {
-    return (
-      <Popover
-        withArrow
-        shadow="md"
-        zIndex={1000}
-        position="bottom-start"
-        withinPortal
-      >
-        {children}
-      </Popover>
-    );
-  }
-  const button = React.Children.only(target.props.children);
-  return (
-    <>
-      {React.cloneElement(button, { onClick: () => setOpened(true) })}
-      <Modal
-        opened={opened}
-        onClose={() => setOpened(false)}
-        title={button.props.children}
-      >
-        {dropdown.props.children}
-      </Modal>
-    </>
-  );
-};
 
 const flexibleColumns = [
   {
@@ -171,9 +133,6 @@ const flexibleColumns = [
 const defaultColumnSizing = Object.fromEntries(
   flexibleColumns.map(({ id, size }) => [id, size])
 );
-
-// Columns hidden on phones so name + actions fit without horizontal scroll.
-const MOBILE_HIDDEN_COLUMNS = { epg: false, channel_group: false, logo: false };
 
 const ChannelEnabledSwitch = React.memo(
   ({ rowId, selectedProfileId, selectedTableIds }) => {
@@ -355,10 +314,6 @@ const ChannelsTable = ({ onReady }) => {
   const { ensureLogosLoaded } = useChannelLogoSelection();
 
   const theme = useMantineTheme();
-  const isMobile = useIsMobile();
-  // Mobile: table fills remaining height instead of fixed 100vh calcs.
-  const fill = (desktopHeight) =>
-    isMobile ? { flex: 1, minHeight: 0 } : { height: desktopHeight };
   const channelGroups = useChannelsStore((s) => s.channelGroups);
   const hasSignaledReady = useRef(false);
   const hasAttemptedChannelRepair = useRef(false);
@@ -1335,9 +1290,7 @@ const ChannelsTable = ({ onReady }) => {
     sorting,
     columnSizing,
     setColumnSizing,
-    pairedColumnSizing: isMobile
-      ? flexibleColumns.filter(({ id }) => !(id in MOBILE_HIDDEN_COLUMNS))
-      : flexibleColumns,
+    pairedColumnSizing: flexibleColumns,
     tableId: 'channels-table',
     onResetColumnSizing: resetColumnSizing,
     fillHeight: true,
@@ -1351,7 +1304,6 @@ const ChannelsTable = ({ onReady }) => {
     state: {
       pagination,
       sorting,
-      ...(isMobile && { columnVisibility: MOBILE_HIDDEN_COLUMNS }),
     },
     columnResizeMode: 'onChange',
     expandedRowRenderer: ({ row }) => {
@@ -1382,20 +1334,9 @@ const ChannelsTable = ({ onReady }) => {
 
   return (
     <>
-      <Box
-        style={
-          isMobile
-            ? { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }
-            : undefined
-        }
-      >
+      <Box>
         {/* Header Row: outside the Paper */}
-        <Flex
-          style={{ alignItems: 'center', paddingBottom: 10 }}
-          gap={15}
-          wrap="wrap"
-          rowGap={6}
-        >
+        <Flex style={{ alignItems: 'center', paddingBottom: 10 }} gap={15}>
           <Text
             w={88}
             h={24}
@@ -1421,7 +1362,6 @@ const ChannelsTable = ({ onReady }) => {
             <Text
               w={37}
               h={17}
-              visibleFrom="sm"
               style={{
                 fontFamily: 'Inter, sans-serif',
                 fontWeight: 400,
@@ -1434,7 +1374,13 @@ const ChannelsTable = ({ onReady }) => {
               Links:
             </Text>
             <Group gap={5} style={{ paddingLeft: 10 }}>
-              <LinkPanel isMobile={isMobile}>
+              <Popover
+                withArrow
+                shadow="md"
+                zIndex={1000}
+                position="bottom-start"
+                withinPortal
+              >
                 <PopoverTarget>
                   <Button
                     leftSection={<Tv2 size={18} />}
@@ -1454,7 +1400,7 @@ const ChannelsTable = ({ onReady }) => {
                   <Stack
                     gap="sm"
                     style={{
-                      minWidth: 'min(300px, calc(100vw - 48px))',
+                      minWidth: 300,
                       maxWidth: 'min(500px, 90vw)',
                       width: 'max-content',
                     }}
@@ -1490,15 +1436,21 @@ const ChannelsTable = ({ onReady }) => {
                       placeholder="System default"
                       value={hdhrOutputProfileId || null}
                       onChange={(value) => setHdhrOutputProfileId(value || '')}
-                      comboboxProps={{ withinPortal: isMobile }}
+                      comboboxProps={{ withinPortal: false }}
                       data={outputProfiles
                         .filter((p) => p.is_active)
                         .map((p) => ({ value: `${p.id}`, label: p.name }))}
                     />
                   </Stack>
                 </PopoverDropdown>
-              </LinkPanel>
-              <LinkPanel isMobile={isMobile}>
+              </Popover>
+              <Popover
+                withArrow
+                shadow="md"
+                zIndex={1000}
+                position="bottom-start"
+                withinPortal
+              >
                 <PopoverTarget>
                   <Button
                     leftSection={<ScreenShare size={18} />}
@@ -1517,7 +1469,7 @@ const ChannelsTable = ({ onReady }) => {
                   <Stack
                     gap="sm"
                     style={{
-                      minWidth: 'min(300px, calc(100vw - 48px))',
+                      minWidth: 300,
                       maxWidth: 'min(500px, 90vw)',
                       width: 'max-content',
                     }}
@@ -1579,7 +1531,7 @@ const ChannelsTable = ({ onReady }) => {
                           tvg_id_source: value,
                         }))
                       }
-                      comboboxProps={{ withinPortal: isMobile }}
+                      comboboxProps={{ withinPortal: false }}
                       data={[
                         { value: 'channel_number', label: 'Channel Number' },
                         { value: 'tvg_id', label: 'TVG-ID' },
@@ -1598,11 +1550,8 @@ const ChannelsTable = ({ onReady }) => {
                           output_format: value || '',
                         }))
                       }
-                      comboboxProps={{ withinPortal: isMobile }}
-                      data={[
-                        { value: 'mpegts', label: 'MPEG-TS' },
-                        { value: 'fmp4', label: 'fMP4 (fragmented MP4)' },
-                      ]}
+                      comboboxProps={{ withinPortal: false }}
+                      data={OUTPUT_FORMAT_OPTIONS}
                     />
                     <Select
                       label="Output Profile"
@@ -1617,15 +1566,21 @@ const ChannelsTable = ({ onReady }) => {
                           output_profile: value || '',
                         }))
                       }
-                      comboboxProps={{ withinPortal: isMobile }}
+                      comboboxProps={{ withinPortal: false }}
                       data={outputProfiles
                         .filter((p) => p.is_active)
                         .map((p) => ({ value: `${p.id}`, label: p.name }))}
                     />
                   </Stack>
                 </PopoverDropdown>
-              </LinkPanel>
-              <LinkPanel isMobile={isMobile}>
+              </Popover>
+              <Popover
+                withArrow
+                shadow="md"
+                zIndex={1000}
+                position="bottom-start"
+                withinPortal
+              >
                 <PopoverTarget>
                   <Button
                     leftSection={<Scroll size={18} />}
@@ -1645,7 +1600,7 @@ const ChannelsTable = ({ onReady }) => {
                   <Stack
                     gap="sm"
                     style={{
-                      minWidth: 'min(300px, calc(100vw - 48px))',
+                      minWidth: 300,
                       maxWidth: 'min(450px, 85vw)',
                       width: 'max-content',
                     }}
@@ -1697,7 +1652,7 @@ const ChannelsTable = ({ onReady }) => {
                           tvg_id_source: value,
                         }))
                       }
-                      comboboxProps={{ withinPortal: isMobile }}
+                      comboboxProps={{ withinPortal: false }}
                       data={[
                         { value: 'channel_number', label: 'Channel Number' },
                         { value: 'tvg_id', label: 'TVG-ID' },
@@ -1734,7 +1689,7 @@ const ChannelsTable = ({ onReady }) => {
                     />
                   </Stack>
                 </PopoverDropdown>
-              </LinkPanel>
+              </Popover>
             </Group>
           </Flex>
         </Flex>
@@ -1744,7 +1699,7 @@ const ChannelsTable = ({ onReady }) => {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            ...fill('calc(100vh - 60px)'),
+            height: 'calc(100vh - 60px)',
             backgroundColor: '#27272A',
           }}
         >
@@ -1780,7 +1735,7 @@ const ChannelsTable = ({ onReady }) => {
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                ...fill('calc(100vh - 100px)'),
+                height: 'calc(100vh - 100px)',
               }}
             >
               <Box

@@ -48,6 +48,14 @@ const STATUS_OPTIONS = [
   { value: 'interrupted', label: 'Interrupted' },
 ];
 
+const RECORDING_GRID_COLS = {
+  base: 1,
+  '36rem': 2,
+  '62rem': 3,
+  '96rem': 4,
+  '124rem': 5,
+};
+
 const RecordingList = ({
   list,
   onOpenDetails,
@@ -272,7 +280,7 @@ const DVRPage = () => {
           placeholder="Search recordings..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          w={{ base: '100%', sm: 250 }}
+          w={'250px'}
           leftSection={<Search size={16} />}
           rightSection={
             searchQuery ? (
@@ -293,7 +301,7 @@ const DVRPage = () => {
           data={channelOptions}
           value={selectedChannelId}
           onChange={setSelectedChannelId}
-          w={{ base: '100%', sm: 220 }}
+          w={'220px'}
           clearable
           searchable
         />
@@ -303,7 +311,7 @@ const DVRPage = () => {
           data={STATUS_OPTIONS}
           value={selectedStatus}
           onChange={setSelectedStatus}
-          w={{ base: '100%', sm: 180 }}
+          w={'180px'}
           clearable
         />
 
@@ -323,7 +331,7 @@ const DVRPage = () => {
                 : inProgress.length}
             </Badge>
           </Group>
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+          <SimpleGrid type="container" cols={RECORDING_GRID_COLS} spacing="md">
             {
               <RecordingList
                 list={filteredInProgress}
@@ -352,7 +360,7 @@ const DVRPage = () => {
                 : upcoming.length}
             </Badge>
           </Group>
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+          <SimpleGrid type="container" cols={RECORDING_GRID_COLS} spacing="md">
             {
               <RecordingList
                 list={filteredUpcoming}
@@ -381,7 +389,7 @@ const DVRPage = () => {
                 : completed.length}
             </Badge>
           </Group>
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+          <SimpleGrid type="container" cols={RECORDING_GRID_COLS} spacing="md">
             {
               <RecordingList
                 list={filteredCompleted}
